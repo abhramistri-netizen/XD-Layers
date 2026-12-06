@@ -1,0 +1,32 @@
+name: Build XD Layers APK
+
+on:
+  push:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+    - name: Unzip project
+      run: unzip -o XDLayers-Phase1.zip -d project
+    - name: Use Maven mirror
+      run: |
+        sed -i 's|mavenCentral()|maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }\n        mavenCentral()|' project/settings.gradle.kts
+        cat project/settings.gradle.kts
+    - uses: actions/setup-java@v4
+      with:
+        java-version: '17'
+        distribution: 'temurin'
+    - uses: gradle/actions/setup-gradle@v3
+      with:
+        gradle-version: '8.5'
+    - name: Build Debug APK
+      working-directory: project
+      run: gradle assembleDebug --stacktrace
+    - uses: actions/upload-artifact@v4
+      with:
+        name: XD-Layers-APK
+        path: project/app/build/outputs/apk/debug/app-debug.apk
